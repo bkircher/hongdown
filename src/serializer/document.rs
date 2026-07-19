@@ -2277,6 +2277,17 @@ impl<'a> Serializer<'a> {
                 continue;
             }
 
+            // Check for Obsidian wiki links [[target]].
+            // Obsidian wiki links are not CommonMark references and their targets
+            // require vault context. Skip them without warnings.
+            if start > 0
+                && bytes[start - 1] == b'['
+                && bytes.get(first_end + 1) == Some(&b']')
+            {
+                start = first_end + 2;
+                continue;
+            }
+
             let mut raw_label_start = start + 1;
             let mut raw_label_end = first_end;
             let mut match_end = first_end + 1;

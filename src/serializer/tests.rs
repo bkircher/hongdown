@@ -3333,6 +3333,19 @@ fn test_ordered_list_nested_long() {
 // Tests for undefined reference warnings
 
 #[test]
+fn test_obsidian_wiki_links_are_preserved_without_warnings() {
+    let input = "[[Foobar]]\n\n[[Foo Bar|Foobar]]\n\n[[Foo#Heading]] and [[Foo#^block]].\n\n![[image.png]] and ![[Note]].";
+
+    let result = parse_and_serialize_with_warnings(input);
+
+    assert_eq!(
+        result.output,
+        "[[Foobar]]\n\n[[Foo Bar|Foobar]]\n\n[[Foo#Heading]] and [[Foo#^block]].\n\n![[image.png]] and ![[Note]].\n"
+    );
+    assert!(result.warnings.is_empty(), "got: {:?}", result.warnings);
+}
+
+#[test]
 fn test_undefined_reference_warning() {
     // When a reference link is used but not defined, a warning should be emitted
     let input = "See [undefined reference] for details.";
