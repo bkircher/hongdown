@@ -3346,6 +3346,44 @@ fn test_obsidian_wiki_links_are_preserved_without_warnings() {
 }
 
 #[test]
+fn test_bracketed_ellipses_do_not_warn() {
+    let input = "> _“[…] We are [...] here.”_\n";
+
+    let result = crate::format_with_warnings(input, &Options::default()).unwrap();
+
+    assert_eq!(result.output, "> _“[…] We are […] here.”_\n");
+    assert!(result.warnings.is_empty(), "got: {:?}", result.warnings);
+}
+
+#[test]
+fn test_bracketed_periods_do_not_warn_with_ellipsis_conversion_disabled() {
+    let input = "Before [...] after.\n";
+    let options = Options {
+        ellipsis: false,
+        ..Options::default()
+    };
+
+    let result = crate::format_with_warnings(input, &options).unwrap();
+
+    assert_eq!(result.output, input);
+    assert!(result.warnings.is_empty(), "got: {:?}", result.warnings);
+}
+
+#[test]
+fn test_bracketed_ellipses_in_reference_syntax_still_warn() {
+    let input = "See […][missing], [source][…], […][] and ![…].";
+
+    let result = crate::format_with_warnings(input, &Options::default()).unwrap();
+
+    assert_eq!(result.warnings.len(), 4);
+    assert_eq!(
+        result.warnings[0].message,
+        "undefined reference link: [missing]"
+    );
+    assert_eq!(result.warnings[1].message, "undefined reference link: […]");
+}
+
+#[test]
 fn test_undefined_reference_warning() {
     // When a reference link is used but not defined, a warning should be emitted
     let input = "See [undefined reference] for details.";

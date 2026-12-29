@@ -2280,10 +2280,7 @@ impl<'a> Serializer<'a> {
             // Check for Obsidian wiki links [[target]].
             // Obsidian wiki links are not CommonMark references and their targets
             // require vault context. Skip them without warnings.
-            if start > 0
-                && bytes[start - 1] == b'['
-                && bytes.get(first_end + 1) == Some(&b']')
-            {
+            if start > 0 && bytes[start - 1] == b'[' && bytes.get(first_end + 1) == Some(&b']') {
                 start = first_end + 2;
                 continue;
             }
@@ -2311,16 +2308,21 @@ impl<'a> Serializer<'a> {
 
             let line = Self::inline_source_line(inline, start);
             let raw_key = normalize_reference_key(raw_label);
-            let warning_exempt =
+            let has_definition =
                 abbreviations.contains(raw_label) || source_ref_defs.contains(&raw_key);
             let verbatim =
-                warning_exempt && self.is_verbatim_reference_definition(inline, start, match_end);
+                has_definition && self.is_verbatim_reference_definition(inline, start, match_end);
+
+            // Only a standalone bracketed ellipsis marks an omission in quoted text.
+            let is_image = text[..start].ends_with('!') && !Self::is_escaped_at(text, start - 1);
+            let is_omission =
+                match_end == first_end + 1 && !is_image && matches!(first_label, "…" | "...");
             references.push((
                 line,
                 raw_label_start,
                 raw_label_end,
                 Self::is_line_in_ranges(line, disabled_ranges),
-                warning_exempt,
+                has_definition || is_omission,
                 verbatim,
             ));
             start = match_end;
